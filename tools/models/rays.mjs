@@ -1,0 +1,23 @@
+// How much open sky a point sees: shoots rays at a bunch of triangles.
+export class Rays {
+  constructor(pos, tri) { // pos in any unit, tri: point numbers
+    this.p = pos; this.t = Uint32Array.from(tri); const n = this.t.length / 3; this.order = Uint32Array.from({ length: n }, (_, i) => i); const c = new Float32Array(n * 3); for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) c[i * 3 + k] = (pos[this.t[i * 3] * 3 + k] + pos[this.t[i * 3 + 1] * 3 + k] + pos[this.t[i * 3 + 2] * 3 + k]) / 3;
+    this.box = []; this.kid = []; this.c = c; this.build(0, n); this.box = Float32Array.from(this.box); this.kid = Int32Array.from(this.kid); const g = new Float32Array(n * 9); for (let j = 0; j < n; j++) { const i = this.order[j]; for (let v = 0; v < 3; v++) for (let k = 0; k < 3; k++) g[j * 9 + v * 3 + k] = pos[this.t[i * 3 + v] * 3 + k]; } this.g = g; this.stack = new Int32Array(64); this.near = new Float64Array(64);
+  }
+  build(a, b) { const id = this.kid.length / 3; this.kid.push(0, 0, 0); const B = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9], C = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; for (let i = a; i < b; i++) { const t = this.order[i]; for (let v = 0; v < 3; v++) for (let k = 0; k < 3; k++) { const x = this.p[this.t[t * 3 + v] * 3 + k]; if (x < B[k]) B[k] = x; if (x > B[k + 3]) B[k + 3] = x; } for (let k = 0; k < 3; k++) { const x = this.c[t * 3 + k]; if (x < C[k]) C[k] = x; if (x > C[k + 3]) C[k + 3] = x; } } this.box.push(...B); if (b - a <= 4) { this.kid[id * 3] = -1; this.kid[id * 3 + 1] = a; this.kid[id * 3 + 2] = b; return id; } let ax = 0; for (let k = 1; k < 3; k++) if (C[k + 3] - C[k] > C[ax + 3] - C[ax]) ax = k; const s = this.order.subarray(a, b), c = this.c; s.sort((x, y) => c[x * 3 + ax] - c[y * 3 + ax]); const m = (a + b) >> 1, l = this.build(a, m), r = this.build(m, b); this.kid[id * 3] = l; this.kid[id * 3 + 1] = r; return id; }
+  /** distance to the first hit, or max */
+  hit(ox, oy, oz, dx, dy, dz, max) {
+    const st = this.stack, near = this.near, box = this.box, kid = this.kid, g = this.g, ix = 1 / dx, iy = 1 / dy, iz = 1 / dz; let sp = 0, best = max;
+    const enter = (n) => { const b = n * 6; let a = (box[b] - ox) * ix, c = (box[b + 3] - ox) * ix, t0 = a < c ? a : c, t1 = a < c ? c : a; a = (box[b + 1] - oy) * iy; c = (box[b + 4] - oy) * iy; if (a > c) { const h = a; a = c; c = h; } if (a > t0) t0 = a; if (c < t1) t1 = c; a = (box[b + 2] - oz) * iz; c = (box[b + 5] - oz) * iz; if (a > c) { const h = a; a = c; c = h; } if (a > t0) t0 = a; if (c < t1) t1 = c; return t1 < 0 || t1 < t0 ? 1e30 : t0; };
+    if (enter(0) >= best) return best; st[0] = 0; near[0] = 0; sp = 1;
+    while (sp) {
+      sp--; if (near[sp] >= best) continue; let n = st[sp];
+      while (kid[n * 3] >= 0) { const l = kid[n * 3], r = kid[n * 3 + 1], a = enter(l), b = enter(r); if (a <= b) { if (b < best) { st[sp] = r; near[sp++] = b; } if (a >= best) { n = -1; break; } n = l; } else { if (a < best) { st[sp] = l; near[sp++] = a; } if (b >= best) { n = -1; break; } n = r; } }
+      if (n < 0) continue;
+      for (let j = kid[n * 3 + 1], e = kid[n * 3 + 2]; j < e; j++) { const q = j * 9, ax = g[q], ay = g[q + 1], az = g[q + 2], e1x = g[q + 3] - ax, e1y = g[q + 4] - ay, e1z = g[q + 5] - az, e2x = g[q + 6] - ax, e2y = g[q + 7] - ay, e2z = g[q + 8] - az, px = dy * e2z - dz * e2y, py = dz * e2x - dx * e2z, pz = dx * e2y - dy * e2x, D = e1x * px + e1y * py + e1z * pz; if (D < 1e-12 && D > -1e-12) continue; const f = 1 / D, sx = ox - ax, sy = oy - ay, sz = oz - az, u = f * (sx * px + sy * py + sz * pz); if (u < 0 || u > 1) continue; const qx = sy * e1z - sz * e1y, qy = sz * e1x - sx * e1z, qz = sx * e1y - sy * e1x, v = f * (dx * qx + dy * qy + dz * qz); if (v < 0 || u + v > 1) continue; const t = f * (e2x * qx + e2y * qy + e2z * qz); if (t > 1e-6 && t < best) best = t; }
+    }
+    return best;
+  }
+  /** 0 (closed) .. 1 (open). far: distance at which things no longer matter; soft: share of light that hair and cloth let through */
+  open(p, n, far, count = 64, lift = .05) { let s = 0; const [nx, ny, nz] = n, up = Math.abs(ny) < .9 ? [0, 1, 0] : [1, 0, 0]; let tx = up[1] * nz - up[2] * ny, ty = up[2] * nx - up[0] * nz, tz = up[0] * ny - up[1] * nx; const l = Math.hypot(tx, ty, tz) || 1; tx /= l; ty /= l; tz /= l; const bx = ny * tz - nz * ty, by = nz * tx - nx * tz, bz = nx * ty - ny * tx, ox = p[0] + nx * lift, oy = p[1] + ny * lift, oz = p[2] + nz * lift; for (let i = 0; i < count; i++) { const r = Math.sqrt((i + .5) / count), a = i * 2.399963, x = r * Math.cos(a), y = r * Math.sin(a), z = Math.sqrt(1 - r * r); const t = this.hit(ox, oy, oz, tx * x + bx * y + nx * z, ty * x + by * y + ny * z, tz * x + bz * y + nz * z, far); s += t >= far ? 1 : (t / far) ** 1.5 * .6; } return s / count; }
+}

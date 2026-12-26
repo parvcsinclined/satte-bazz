@@ -1,0 +1,8 @@
+intro.mp4        Your intro video. It plays once when somebody opens the game, with a Skip button.
+                 (intro.webm and intro.mov work too. MP4 with H.264 plays on every phone.)
+
+room/            Pictures for the walls of the 3D room, for example room/farewell.jpg
+                 Then write the file name behind `image` in client/src/three/room.config.ts:
+                     { wall: 'left', at: 0.95, y: 1.58, w: 0.56, h: 0.80, draw: 'jam', image: 'farewell.jpg' }
+
+Everybody who has the link can see these files, so nothing private in here.

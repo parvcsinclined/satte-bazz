@@ -1,0 +1,11 @@
+node_modules
+dist
+data
+media
+tools
+test
+*.app
+.git
+.vercel
+.env*
+README*
