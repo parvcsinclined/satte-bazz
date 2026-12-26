@@ -4,6 +4,8 @@ Private poker for friends. No-limit Texas hold'em, cash table, 2 to 9 players, t
 
 Every player picks 2D (default, just the table) or 3D (a hostel room) and can switch at any time, also in the middle of a hand. It changes nothing for anybody else.
 
+**Open the game:** https://satte-bazz.vercel.app (works while the host has it open on their laptop)
+
 ## Play
 
 1. Double-click **Satte Bazz.app**. The first time, macOS asks whether it may open files in the Desktop folder: **Allow**. The browser opens.
@@ -117,7 +119,7 @@ npm run light        works out the light of the room
 sh tools/app/build.sh   builds Satte Bazz.app again (needs Apple's command line tools)
 ```
 
-`shared/` rules, cards, fairness · `server/` tables, clock, bots · `client/src/ui/` 2D and all controls · `client/src/three/` the room · `api/` the one small function on Vercel · `tools/app/` the Mac app · `data/` saved tables, deleted after a week without use, and `log.txt`.
+`shared/` rules, cards, fairness · `server/` tables, clock, bots · `client/src/ui/` 2D and all controls · `client/src/three/` the room · `api/` the one small function on Vercel · `docs/` the GitHub page, which leads to the game · `tools/app/` the Mac app · `data/` saved tables, deleted after a week without use, and `log.txt`.
 
 The people at the table are made by the scripts in `tools/models/`: skin, hair, beards and clothes from scratch, heads and bodies from two free sources, ICT-FaceKit (MIT) and MakeHuman (CC0). The licences are in `tools/models/source/LICENCES.md`.
 
